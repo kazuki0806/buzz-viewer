@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>バズ投稿ビューア</title>
+<style>
+:root{
+  --accent:#2cb696; --accent-soft:#e3f6f1; --bg:#f4f5f7; --card:#ffffff; --panel:#fafafc;
+  --ink:#1c1b29; --ink2:#6b6980; --ink3:#9d9bb0; --line:#ebeaf0;
+  --warn:#9a4b00; --warn-bg:#fde7c8; --x:#3a3a4a; --t:#2c7fb6;
+  --radius:16px; --shadow:0 1px 3px rgba(30,25,60,.06);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --accent:#3fd3af; --accent-soft:#1d3b36; --bg:#141320; --card:#1e1c2e; --panel:#191827;
+    --ink:#f0eefb; --ink2:#a6a3c0; --ink3:#75729a; --line:#2b2940;
+    --warn:#f0b56a; --warn-bg:#3a2a1c; --x:#c9c7dc; --t:#6ab4e6;
+    --shadow:0 1px 3px rgba(0,0,0,.3);
+  }
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;
+  -webkit-font-smoothing:antialiased;font-size:14px;line-height:1.6}
+button,select,input{font:inherit;color:inherit}
+header{padding:14px 16px 10px;flex:0 0 auto}
+.top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+h1{font-size:19px;margin:0}
+.sub{color:var(--ink2);font-size:12px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:thin}
+.chip{flex:0 0 auto;border:1px solid var(--line);background:var(--card);color:var(--ink2);border-radius:20px;
+  padding:5px 12px;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+.chip:hover{border-color:var(--accent);color:var(--accent)}
+.chip b{font-weight:500;color:var(--ink3);margin-left:4px;font-variant-numeric:tabular-nums}
+.chip.add{background:var(--accent);border-color:var(--accent);color:#fff}
+.chip.res{background:var(--warn-bg);border-color:var(--warn-bg);color:var(--warn)}
+.chip.res b{color:var(--warn)}
+.deck{flex:1 1 auto;min-height:0;display:flex;gap:12px;overflow-x:auto;padding:4px 16px 16px;scroll-snap-type:x proximity}
+.col{flex:0 0 384px;min-width:0;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);
+  border-radius:var(--radius);scroll-snap-align:start;overflow:hidden}
+.chead{padding:12px 12px 8px;border-bottom:1px solid var(--line);background:var(--card)}
+.row{display:flex;gap:6px;align-items:center}
+.row + .row{margin-top:6px}
+select,input[type=text],input[type=number],input[type=date]{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:6px 8px;
+  font-size:13px;min-width:0}
+select.g{font-weight:700;font-size:14.5px;flex:1 1 auto}
+.row select{flex:1 1 0}
+.row input[type=text]{flex:1 1 0}
+.count{color:var(--ink3);font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ib{border:0;background:transparent;color:var(--ink3);cursor:pointer;border-radius:8px;padding:4px 8px;font-size:13px}
+.ib:hover{background:var(--line);color:var(--ink)}
+.more{display:none;padding-top:6px}
+.more.on{display:block}
+.cond{font-size:11.5px;color:var(--warn);margin-top:6px;display:none}
+.cond.on{display:block}
+.more label{font-size:12px;color:var(--ink2);display:flex;gap:6px;align-items:center;flex:1 1 0;white-space:nowrap}
+.more input[type=number]{width:84px}
+.list{flex:1 1 auto;overflow-y:auto;padding:10px}
+.post{background:var(--card);border-radius:14px;box-shadow:var(--shadow);padding:12px 14px;margin-bottom:10px}
+.who{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.who a{font-weight:700;color:var(--ink);text-decoration:none}
+.who a:hover{text-decoration:underline}
+.tag{font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;white-space:nowrap}
+.tag.t{background:var(--accent-soft);color:var(--t)} .tag.x{background:var(--line);color:var(--x)}
+.tag.gen{background:var(--line);color:var(--ink2);font-weight:600}
+.tag.no{background:transparent;border:1px solid var(--line);color:var(--ink2);cursor:pointer;font-variant-numeric:tabular-nums}
+.tag.kata{background:var(--warn-bg);color:var(--warn)}
+.meta{color:var(--ink3);font-size:11.5px;margin:2px 0 6px}
+.text{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
+.text.clamp{display:-webkit-box;-webkit-line-clamp:9;-webkit-box-orient:vertical;overflow:hidden}
+.lnk{border:0;background:transparent;color:var(--t);cursor:pointer;padding:2px 0;font-size:12.5px}
+.stats{display:flex;gap:12px;flex-wrap:wrap;color:var(--ink2);font-size:12.5px;margin-top:8px;font-variant-numeric:tabular-nums}
+.stats b{color:var(--ink);font-weight:700}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:9px;padding:4px 10px;font-size:12px;cursor:pointer;
+  color:var(--ink2);text-decoration:none}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.tmpl{display:none;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--warn-bg);color:var(--ink);border-radius:10px;
+  padding:10px 12px;margin-top:8px;font-size:13px}
+.tmpl.on{display:block}
+.tmpl small{display:block;color:var(--warn);font-weight:700;margin-bottom:4px}
+.empty{color:var(--ink3);text-align:center;padding:40px 10px}
+.loadmore{display:block;width:100%;margin:4px 0 8px;padding:9px}
+.addcol{flex:0 0 220px;display:flex;align-items:center;justify-content:center;border:1px dashed var(--line);border-radius:var(--radius);
+  color:var(--ink3);cursor:pointer;background:transparent;font-size:14px}
+.addcol:hover{border-color:var(--accent);color:var(--accent)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;
+  border-radius:20px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+@media (max-width:640px){
+  .col{flex-basis:calc(100vw - 32px)}
+  .addcol{flex-basis:120px}
+  .deck{scroll-snap-type:x mandatory}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>バズ投稿ビューア</h1>
+    <div class="sub" id="sub"></div>
+  </div>
+  <div class="chips" id="chips"></div>
+</header>
+<div class="deck" id="deck"></div>
+<div class="toast" id="toast"></div>
+<script>
+window.__startApp=(function(){
+  var D=window.BUZZ||{posts:[],genres:[],counts:{}}, P=D.posts;
+  var PAGE=30, KEY="buzz_viewer_cols_v1";
+  var SORTS=[["v-","表示が多い順"],["l-","いいねが多い順"],["rate-","いいね率が高い順"],["r-","コメントが多い順"],
+             ["d-","投稿日が新しい順"],["c-","集めた日が新しい順"],["d+","投稿日が古い順"],["v+","表示が少ない順"],["len+","短い順"]];
+  var SRCS=["スレハック","毎日の構成集め","持ち込みの参考","自分の伸びた投稿"];
+  function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+  function num(v){return v==null?"—":Number(v).toLocaleString("ja-JP");}
+  function big(v,ap){if(v==null)return "—";var s=v>=10000?(Math.round(v/1000)/10)+"万":num(v);return (ap?"約":"")+s;}
+  function rate(p){return (p.v&&p.l!=null)?p.l/p.v:-1;}
+  function blank(){return {g:"",p:"",s:"v-",q:"",acc:"",ml:"",mv:"",src:"",tp:false,len:"",open:false,per:"",from:"",to:"",cd:""};}
+  var CDS=[["","集めた日は問わない"],["today","今日集めた分"],["latest","いちばん新しい日の分"],["7","直近7日に集めた分"]];
+  function today(){return ymd(new Date());}
+  var PERS=[["","すべての期間"],["30","直近1か月"],["90","直近3か月"],["180","直近半年"],["365","直近1年"],["c","日付を指定"]];
+  function ymd(d){return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2);}
+  function span(c){   // 期間の始まりと終わり（投稿日。どちらも その日を含む）
+    if(!c.per) return null;
+    if(c.per==="c") return (c.from||c.to)?[c.from||"",c.to||"9999-12-31"]:null;
+    var d=new Date(); d.setDate(d.getDate()-Number(c.per)); return [ymd(d),"9999-12-31"];
+  }
+  var cols;
+  try{cols=JSON.parse(localStorage.getItem(KEY)||"null");}catch(e){cols=null;}
+  if(!Array.isArray(cols)||!cols.length){var c2=blank();c2.tp=true;cols=[blank(),c2];}
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(cols));}catch(e){}}
+  function toast(t){var el=document.getElementById("toast");el.textContent=t;el.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(function(){el.classList.remove("on");},1400);}
+  function copy(t,msg){
+    function ok(){toast(msg||"コピーしました");}
+    function fb(){var ta=document.createElement("textarea");ta.value=t;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();try{document.execCommand("copy");ok();}catch(e){toast("コピーできませんでした");}document.body.removeChild(ta);}
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(ok,fb);}else{fb();}
+  }
+  function pick(c){
+    var q=(c.q||"").trim().toLowerCase(), acc=(c.acc||"").replace(/@/g,"").trim().toLowerCase();
+    var ml=c.ml===""?null:Number(c.ml), mv=c.mv===""?null:Number(c.mv), sp=span(c);
+    var out=P.filter(function(p){
+      if(c.g&&p.g!==c.g) return false;
+      if(c.p&&p.p!==c.p) return false;
+      if(c.src&&p.s!==c.src) return false;
+      if(c.tp&&!p.tp) return false;
+      if(sp){var dd=(p.d||"").slice(0,10); if(!dd||dd<sp[0]||dd>sp[1]) return false;}
+      if(c.cd){var pc=p.c||""; if(!pc) return false;
+        if(c.cd==="today"){if(pc!==today()) return false;}
+        else if(c.cd==="latest"){if(pc!==D.latest) return false;}
+        else {var cut=new Date(); cut.setDate(cut.getDate()-Number(c.cd)); if(pc<ymd(cut)) return false;}}
+      if(ml!=null&&!(p.l>=ml)) return false;
+      if(mv!=null&&!(p.v>=mv)) return false;
+      if(acc&&(p.a||"").toLowerCase().indexOf(acc)<0) return false;
+      if(c.len){var n=(p.t||"").length; if(c.len==="s"&&n>80) return false; if(c.len==="m"&&(n<=80||n>200)) return false; if(c.len==="l"&&n<=200) return false;}
+      if(q&&(p.t||"").toLowerCase().indexOf(q)<0) return false;
+      return true;
+    });
+    var k=c.s||"v-", dir=k.slice(-1)==="-"?-1:1, f=k.slice(0,-1);
+    function val(p){
+      if(f==="v") return p.v==null?-1:p.v; if(f==="l") return p.l==null?-1:p.l; if(f==="r") return p.r==null?-1:p.r;
+      if(f==="rate") return rate(p); if(f==="len") return (p.t||"").length; if(f==="c") return p.c||""; return p.d||"";
+    }
+    out.sort(function(a,b){var x=val(a),y=val(b);return x<y?-dir:x>y?dir:0;});
+    return out;
+  }
+  function card(p,i){
+    var prof=p.a?(p.p==="x"?"https://x.com/":"https://www.threads.com/@")+encodeURIComponent(p.a):"";
+    var long=(p.t||"").length>260||(p.t||"").split("\n").length>9;
+    var r=rate(p);
+    return '<div class="post" data-i="'+i+'">'
+      +'<div class="who">'+(prof?'<a href="'+prof+'" target="_blank" rel="noopener">@'+esc(p.a)+'</a>':'<b>'+esc(p.a||"投稿者なし")+'</b>')
+      +'<span class="tag '+(p.p==="x"?"x":"t")+'">'+(p.p==="x"?"X":"Threads")+'</span>'
+      +'<span class="tag gen">'+esc(p.g)+'</span>'
+      +(p.n?'<span class="tag no" data-act="no" title="番号をコピー">'+esc(p.n)+'</span>':'')
+      +(p.tp?'<span class="tag kata">穴埋めあり'+(p.uc?'・使った '+p.uc+'本':'')+'</span>':(p.uc?'<span class="tag kata">使った '+p.uc+'本</span>':''))
+      +'</div>'
+      +'<div class="meta">'+(p.d?'投稿 '+esc(p.d):'投稿日なし')+'　'+esc(p.s)+(p.c?'（'+esc(p.c)+' に集めた'+(p.kw?'・検索語「'+esc(p.kw)+'」':'')+'）':'')+(p.m?'　画像など'+p.m+'点':'')+'</div>'
+      +'<div class="text'+(long?' clamp':'')+'">'+esc(p.t)+'</div>'
+      +(long?'<button class="lnk" data-act="more">さらに表示</button>':'')
+      +'<div class="stats"><span>表示 <b>'+big(p.v,p.ap)+'</b></span><span>いいね <b>'+num(p.l)+'</b></span>'
+      +(p.r!=null?'<span>コメント <b>'+num(p.r)+'</b></span>':'')
+      +(r>=0?'<span>いいね率 <b>'+(r*100).toFixed(r<0.01?2:1)+'%</b></span>':'')
+      +'<span>'+(p.t||"").length+'字</span></div>'
+      +'<div class="acts"><button class="btn" data-act="copy">本文をコピー</button>'
+      +(p.tp?'<button class="btn" data-act="tmpl">穴埋めの形</button>':'')
+      +(p.u?'<a class="btn" href="'+esc(p.u)+'" target="_blank" rel="noopener">元の投稿を開く</a>':'')
+      +'</div>'
+      +(p.tp?'<div class="tmpl"><small>'+esc(p.k||"")+(p.k2?'（'+esc(p.k2)+' も同じ投稿）':'')+(p.sh?'　'+esc(p.sh):'')+'</small>'+esc(p.tp)+'<div class="acts"><button class="btn" data-act="copytmpl">穴埋めの形をコピー</button></div></div>':'')
+      +'</div>';
+  }
+  function opts(list,cur){return list.map(function(o){return '<option value="'+esc(o[0])+'"'+(o[0]===cur?' selected':'')+'>'+esc(o[1])+'</option>';}).join("");}
+  var shown=[];   // 列ごとの、いま出している件数
+  var lists=[];   // 列ごとの、絞ったあとの並び
+  function drawList(ci){
+    var el=document.querySelector('.col[data-c="'+ci+'"]'); if(!el) return;
+    var arr=lists[ci], n=Math.min(shown[ci],arr.length), h="";
+    for(var i=0;i<n;i++) h+=card(arr[i],i);
+    if(!arr.length) h='<div class="empty">当てはまる投稿がありません</div>';
+    else if(n<arr.length) h+='<button class="btn loadmore" data-act="load">次の'+Math.min(PAGE,arr.length-n)+'件を出す（残り '+(arr.length-n).toLocaleString("ja-JP")+'件）</button>';
+    el.querySelector(".list").innerHTML=h;
+    el.querySelector(".count").textContent=arr.length.toLocaleString("ja-JP")+"件";
+    var c=cols[ci], cs=[];
+    if(c.tp) cs.push("穴埋めの形がある物だけ");
+    if(c.src) cs.push(c.src);
+    if(c.acc) cs.push("投稿者 "+c.acc);
+    if(c.mv!=="") cs.push("表示 "+Number(c.mv).toLocaleString("ja-JP")+"以上");
+    if(c.ml!=="") cs.push("いいね "+Number(c.ml).toLocaleString("ja-JP")+"以上");
+    if(c.len) cs.push({s:"短い",m:"中くらい",l:"長い"}[c.len]);
+    if(c.cd) cs.push({today:"今日集めた分",latest:"いちばん新しい日（"+(D.latest||"なし")+"）に集めた分","7":"直近7日に集めた分"}[c.cd]);
+    if(c.per==="c"&&(c.from||c.to)) cs.push("投稿日 "+(c.from||"最初")+" 〜 "+(c.to||"最新"));
+    if(c.per==="c"&&!c.from&&!c.to) cs.push("日付を「⋯」の中で入れてください");
+    var ce=el.querySelector(".cond"); ce.textContent=cs.length?"条件："+cs.join("・"):""; ce.classList.toggle("on",cs.length>0);
+  }
+  function refresh(ci,keepScroll){lists[ci]=pick(cols[ci]);if(!keepScroll)shown[ci]=PAGE;drawList(ci);if(!keepScroll){var l=document.querySelector('.col[data-c="'+ci+'"] .list');if(l)l.scrollTop=0;}}
+  function draw(){
+    var gopt=[["","すべてのジャンル"]].concat(D.genres.map(function(g){return [g[0],g[0]+"（"+g[1]+"）"];}));
+    var h=cols.map(function(c,ci){
+      return '<section class="col" data-c="'+ci+'"><div class="chead">'
+        +'<div class="row"><select class="g" data-f="g">'+opts(gopt,c.g)+'</select><span class="count"></span>'
+        +'<button class="ib" data-act="toggle" title="くわしい条件">⋯</button><button class="ib" data-act="close" title="この列を閉じる">×</button></div>'
+        +'<div class="row"><select data-f="p">'+opts([["","すべての媒体"],["t","Threads"],["x","X"]],c.p)+'</select>'
+        +'<select data-f="s">'+opts(SORTS,c.s)+'</select></div>'
+        +'<div class="row"><select data-f="per" style="flex:0 0 132px">'+opts(PERS,c.per||"")+'</select>'
+        +'<input type="text" data-f="q" placeholder="本文の言葉で探す" value="'+esc(c.q)+'"></div>'
+        +'<div class="more'+(c.open?' on':'')+'">'
+        +'<div class="row dates"'+(c.per==="c"?'':' style="display:none"')+'><label>投稿日 <input type="date" data-f="from" value="'+esc(c.from||"")+'"></label>'
+        +'<label>〜 <input type="date" data-f="to" value="'+esc(c.to||"")+'"></label></div>'
+        +'<div class="row"><input type="text" data-f="acc" placeholder="投稿者（@なしでも可）" value="'+esc(c.acc)+'">'
+        +'<select data-f="src">'+opts([["","すべての出どころ"]].concat(SRCS.map(function(s){return [s,s];})),c.src)+'</select></div>'
+        +'<div class="row"><label>表示 <input type="number" min="0" data-f="mv" value="'+esc(c.mv)+'" placeholder="以上"></label>'
+        +'<label>いいね <input type="number" min="0" data-f="ml" value="'+esc(c.ml)+'" placeholder="以上"></label></div>'
+        +'<div class="row"><select data-f="cd">'+opts(CDS,c.cd||"")+'</select></div>'
+        +'<div class="row"><select data-f="len">'+opts([["","長さは問わない"],["s","短い（80字まで）"],["m","中くらい（81〜200字）"],["l","長い（201字から）"]],c.len)+'</select>'
+        +'<label><input type="checkbox" data-f="tp"'+(c.tp?' checked':'')+'> 穴埋めの形がある物だけ</label></div>'
+        +'</div><div class="cond"></div></div><div class="list"></div></section>';
+    }).join("")+'<button class="addcol" id="addcol">＋ 列を追加</button>';
+    document.getElementById("deck").innerHTML=h;
+    cols.forEach(function(_,ci){refresh(ci);});
+  }
+  function addCol(g,cd){var c=blank();c.g=g||"";if(cd){c.cd=cd;c.s="l-";}cols.push(c);save();draw();var d=document.getElementById("deck");d.scrollLeft=d.scrollWidth;}
+  var deck=document.getElementById("deck");
+  deck.addEventListener("change",function(e){
+    var el=e.target, f=el.getAttribute("data-f"), col=el.closest(".col"); if(!f||!col) return;
+    var ci=Number(col.getAttribute("data-c")); cols[ci][f]=el.type==="checkbox"?el.checked:el.value;
+    if(f==="per"){   // 日付を指定 を選んだら、日付の欄を開く
+      col.querySelector(".dates").style.display=el.value==="c"?"":"none";
+      if(el.value==="c"){cols[ci].open=true;col.querySelector(".more").classList.add("on");}
+    }
+    save(); refresh(ci);
+  });
+  var timer;
+  deck.addEventListener("input",function(e){
+    var el=e.target, f=el.getAttribute("data-f"), col=el.closest(".col"); if(!col||(f!=="q"&&f!=="acc"&&f!=="mv"&&f!=="ml")) return;
+    var ci=Number(col.getAttribute("data-c")); cols[ci][f]=el.value; clearTimeout(timer); timer=setTimeout(function(){save();refresh(ci);},200);
+  });
+  deck.addEventListener("click",function(e){
+    if(e.target.id==="addcol"){addCol("");return;}
+    var b=e.target.closest("[data-act]"); if(!b) return;
+    var col=b.closest(".col"), ci=Number(col.getAttribute("data-c")), act=b.getAttribute("data-act");
+    if(act==="close"){cols.splice(ci,1);if(!cols.length)cols.push(blank());save();draw();return;}
+    if(act==="toggle"){cols[ci].open=!cols[ci].open;save();col.querySelector(".more").classList.toggle("on",cols[ci].open);return;}
+    if(act==="load"){shown[ci]+=PAGE;var l=col.querySelector(".list"),st=l.scrollTop;drawList(ci);l.scrollTop=st;return;}
+    var post=b.closest(".post"), p=lists[ci][Number(post.getAttribute("data-i"))];
+    if(act==="more"){var t=post.querySelector(".text");var on=t.classList.toggle("clamp");b.textContent=on?"さらに表示":"たたむ";}
+    else if(act==="copy"){copy(p.t,"本文をコピーしました");}
+    else if(act==="no"){copy(p.n,"番号 "+p.n+" をコピーしました");}
+    else if(act==="tmpl"){post.querySelector(".tmpl").classList.toggle("on");}
+    else if(act==="copytmpl"){copy(p.tp,"穴埋めの形をコピーしました");}
+  });
+  var isToday=D.latest&&D.latest===today();
+  var rs=D.latest?'<button class="chip res" data-cd="latest">'+(isToday?'今日のリサーチ':'最新のリサーチ（'+esc(D.latest.slice(5).replace("-","/"))+'）')+'<b>'+(D.latest_count||0)+'</b></button>':'';
+  document.getElementById("chips").innerHTML='<button class="chip add" data-g="">＋ 列を追加</button>'+rs
+    +D.genres.map(function(g){return '<button class="chip" data-g="'+esc(g[0])+'">'+esc(g[0])+'<b>'+g[1]+'</b></button>';}).join("");
+  document.getElementById("chips").addEventListener("click",function(e){var b=e.target.closest(".chip");if(b)addCol(b.getAttribute("data-g")||"",b.getAttribute("data-cd")||"");});
+  var c=D.counts||{};
+  document.getElementById("sub").textContent=P.length.toLocaleString("ja-JP")+"件（スレハック "+(c["スレハック"]||0).toLocaleString("ja-JP")
+    +"・毎日の構成集め "+(c["毎日の構成集め"]||0)+"・型カタログだけ "+(c["型カタログだけ"]||0)+"）　穴埋めの形がある物 "+(c["穴埋めの形がある物"]||0)
+    +"件　作った時刻 "+(D.generated_at||"")+"　ジャンルを押すと、その列が右に足されます";
+  draw();
+});
+</script>
+<style>
+#gate{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+#gate form{background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:24px;width:100%;max-width:360px}
+#gate h2{font-size:18px;margin:0 0 4px}
+#gate p{color:var(--ink2);font-size:13px;margin:0 0 14px}
+#gate input[type=password]{width:100%;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 12px;font-size:16px}
+#gate label{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--ink2);margin:10px 0}
+#gate button{width:100%;border:0;background:var(--accent);color:#fff;border-radius:10px;padding:10px;font-size:15px;font-weight:700;cursor:pointer}
+#gate button:disabled{opacity:.6}
+#ge{color:var(--warn);font-size:13px;min-height:20px;margin-top:10px}
+#lock{border:1px solid var(--line);background:var(--card);color:var(--ink2);border-radius:20px;padding:3px 12px;font-size:12px;cursor:pointer}
+</style>
+<div id="gate"><form id="gf" autocomplete="off">
+  <h2>バズ投稿ビューア</h2>
+  <p>合言葉を入れると開きます。</p>
+  <input type="password" id="gp" placeholder="合言葉" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false">
+  <label><input type="checkbox" id="gs"> 打った文字を見せる</label>
+  <label><input type="checkbox" id="gr"> この端末では次から聞かない</label>
+  <button id="gb">開く</button>
+  <div id="ge"></div>
+</form></div>
+<script>
+(function(){
+  var KEY="buzz_viewer_key_v1", ITER=600000, buf=null;
+  var gate=document.getElementById("gate"), err=document.getElementById("ge"), btn=document.getElementById("gb");
+  function get(){try{return localStorage.getItem(KEY);}catch(e){return null;}}
+  function put(v){try{if(v)localStorage.setItem(KEY,v);else localStorage.removeItem(KEY);}catch(e){}}
+  function b64(u){var s="";for(var i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s);}
+  function unb64(s){var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;}
+  async function load(){
+    if(!buf){var r=await fetch("data.enc",{cache:"no-store"});if(!r.ok)throw new Error("net");buf=new Uint8Array(await r.arrayBuffer());}
+    return buf;
+  }
+  async function rawKey(pass){
+    var b=await load();
+    var km=await crypto.subtle.importKey("raw",new TextEncoder().encode(pass),"PBKDF2",false,["deriveBits"]);
+    return new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2",salt:b.slice(4,20),iterations:ITER,hash:"SHA-256"},km,256));
+  }
+  async function open(raw){
+    var b=await load();
+    var k=await crypto.subtle.importKey("raw",raw,"AES-GCM",false,["decrypt"]);
+    var pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:b.slice(20,32)},k,b.slice(32));
+    var txt=await new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+    window.BUZZ=JSON.parse(txt);
+    gate.remove();
+    window.__startApp();
+    var lk=document.createElement("button");lk.id="lock";lk.textContent="閉じて合言葉を忘れる";
+    lk.onclick=function(){put(null);location.reload();};
+    document.querySelector(".top").appendChild(lk);
+  }
+  document.getElementById("gf").addEventListener("submit",async function(e){
+    e.preventDefault();
+    var p=document.getElementById("gp").value; if(!p)return;
+    btn.disabled=true; err.textContent="開いています…（数秒かかります）";
+    try{
+      if(!window.crypto||!crypto.subtle||typeof DecompressionStream==="undefined") throw new Error("old");
+      var keep=document.getElementById("gr").checked;
+      var raw=await rawKey(p);
+      await open(raw);
+      if(keep) put(b64(raw));
+    }catch(ex){
+      btn.disabled=false;
+      var m=(ex&&ex.message)||"", nm=(ex&&ex.name)||"";
+      if(m==="net") err.textContent="読み込めませんでした。電波を確かめて、もう一度押してください。";
+      else if(m==="old") err.textContent="このブラウザでは開けません。Chrome か Safari を新しくして、もう一度開いてください。";
+      else if(nm==="OperationError") err.textContent="合言葉が違います（いま打ったのは "+Array.from(p).length+" 文字。大文字と小文字、前後の空白も見てください）。";
+      else err.textContent="開けませんでした（"+(nm||"エラー")+"："+m.slice(0,80)+"）。この文を Claude に伝えてください。";
+    }
+  });
+  document.getElementById("gs").addEventListener("change",function(){document.getElementById("gp").type=this.checked?"text":"password";});
+  (async function(){
+    var saved=get();
+    if(saved){try{await open(unb64(saved));return;}catch(e){put(null);}}
+    document.getElementById("gp").focus();
+  })();
+})();
+</script>
+</body>
+</html>
